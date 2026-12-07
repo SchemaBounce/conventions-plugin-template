@@ -1,0 +1,12 @@
+{
+  "name": "conventions-plugin-template",
+  "owner": { "name": "SchemaBounce" },
+  "description": "A template marketplace that holds one example conventions plugin.",
+  "plugins": [
+    {
+      "name": "conventions",
+      "source": "./plugins/conventions",
+      "description": "Example engineering conventions: a short core printed at session start, plus an example skill, an example scoped rule and an example hook."
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "sh ./hooks/adapters/cursor.sh SessionStart 'hooks/session-start.sh'"
+      }
+    ]
+  }
+}

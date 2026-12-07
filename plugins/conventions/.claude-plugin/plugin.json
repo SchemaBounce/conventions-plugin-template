@@ -1,0 +1,6 @@
+{
+  "name": "conventions",
+  "version": "1.0.0",
+  "author": { "name": "SchemaBounce" },
+  "description": "Example engineering conventions: a short core printed at session start, plus an example skill, an example scoped rule and an example hook."
+}

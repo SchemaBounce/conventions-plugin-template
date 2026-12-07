@@ -1,0 +1,17 @@
+{
+  "name": "conventions-plugin-template",
+  "plugins": [
+    {
+      "name": "conventions",
+      "source": {
+        "source": "local",
+        "path": "./plugins/conventions"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

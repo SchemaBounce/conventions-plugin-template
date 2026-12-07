@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "conventions",
+  "version": "1.0.0",
+  "description": "Example engineering conventions: a short core printed at session start, plus an example skill, an example scoped rule and an example hook."
+}

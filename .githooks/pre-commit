@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Enable with: git config core.hooksPath .githooks
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+"$ROOT/scripts/check.sh"
+python3 "$ROOT/scripts/conventions.py" generate --check
+python3 -m unittest discover -s "$ROOT/tests" -p 'test_*.py'
