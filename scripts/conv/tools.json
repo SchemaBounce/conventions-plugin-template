@@ -1,0 +1,205 @@
+{
+  "claude-code": {
+    "status": "verified",
+    "outputs": [
+      ".claude/rules/conventions-<id>.md"
+    ],
+    "doc": "https://code.claude.com/docs/en/memory",
+    "plugin": {
+      "hooks": {
+        "status": "verified",
+        "outputs": [
+          "plugins/conventions/hooks/hooks.json"
+        ],
+        "doc": "https://learn.chatgpt.com/docs/hooks",
+        "notes": "Shared with Codex. Codex docs (https://learn.chatgpt.com/docs/hooks): plugin hooks default to hooks/hooks.json in the plugin root, Codex sets CLAUDE_PLUGIN_ROOT, stdin has cwd and tool_input.command, exit 2 blocks, SessionStart stdout is added as developer context (capped at about 2,500 tokens by default). Caveat: Codex runs non-managed hooks only after the user reviews and trusts them, and asks again when a plugin update changes a bundled script; the research notes (https://learn.chatgpt.com/docs/plugins) say plugin hooks apply only to manually installed Codex desktop plugins. Claude Code side is the file that already shipped. No _generated key in any generated JSON file."
+      }
+    }
+  },
+  "claude-files": {
+    "status": "verified",
+    "note": "claude: files mode. Confirmed on 2026-12-06 against the AGENTS.md section of the memory page: a CLAUDE.md that imports AGENTS.md includes it through the import, and Claude Code skips an AGENTS.md it has already loaded, so it is read once.",
+    "outputs": [
+      ".claude/skills/conventions-<name>/**",
+      "CLAUDE.md block"
+    ],
+    "doc": "https://code.claude.com/docs/en/memory"
+  },
+  "shared": {
+    "status": "verified",
+    "note": "Planned when any of codex, antigravity, opencode, cursor, copilot, kiro, devin, cline, zed, aider, gemini-cli is enabled.",
+    "outputs": [
+      "AGENTS.md block",
+      ".agents/skills/conventions-<name>/**"
+    ],
+    "doc": "https://agentskills.io/specification",
+    "plugin": {
+      "agent-plugins-manifest": {
+        "status": "verified",
+        "outputs": [
+          "plugins/conventions/plugin.json"
+        ],
+        "doc": "https://developers.openai.com/plugins/build/plugins",
+        "notes": "Root plugin.json is the portable manifest Codex reads (also described on https://docs.grok.com/build/agents-window/plugins for Cursor, which names the same $schema, name, description, version fields). The generated _generated key is an extra field; no doc says whether the schema accepts unknown keys."
+      }
+    }
+  },
+  "codex": {
+    "status": "verified",
+    "outputs": [
+      "AGENTS.md block",
+      ".agents/skills/conventions-<name>/**"
+    ],
+    "doc": "https://learn.chatgpt.com/docs/agent-configuration/agents-md",
+    "plugin": {
+      "marketplace": {
+        "status": "verified",
+        "outputs": [
+          ".agents/plugins/marketplace.json"
+        ],
+        "doc": "https://developers.openai.com/plugins/build/plugins",
+        "notes": "source is an object {source: local, path: ./...}. The page requires policy.installation, policy.authentication and category on each entry; authentication ON_INSTALL and category Productivity are the values its example uses, since the page lists no others."
+      }
+    }
+  },
+  "antigravity": {
+    "status": "verified",
+    "outputs": [
+      ".agents/rules/conventions-<id>.md"
+    ],
+    "doc": "https://antigravity.google/docs/rules/",
+    "notes": "globs is quoted because a value starting with * is a YAML alias and the file would be dropped.",
+    "plugin": {
+      "hooks": {
+        "status": "unverified",
+        "outputs": [],
+        "doc": "https://antigravity.google/docs/hooks/",
+        "notes": "Writes nothing. Exit codes are not documented (blocking is a JSON decision deny on stdout, whose exact output is inferred), the plugin hooks.json path inside a plugin is not given, no plugin-root variable exists, and the SessionStart injectSteps step shape is not pinned."
+      },
+      "agent-plugins-manifest": {
+        "status": "unverified",
+        "outputs": [],
+        "doc": "https://antigravity.google/docs/plugins/",
+        "notes": "Writes nothing of its own. Antigravity documents its own manifest (plugin.json or .antigravity-plugin/plugin.json, $schema https://antigravity.google/schemas/v1/plugin.json) and never mentions Agent Plugins; its page lists a root plugin.json among files meant for other tools that it ignores or shadows. So the shared Agent Plugins plugins/conventions/plugin.json may not load in Antigravity, and a second native manifest next to it would have undocumented precedence, so none is emitted. Run `agy plugin validate` on a real install before changing this. Plugin folders install from .agents/plugins/ or ~/.gemini/config/plugins/; no marketplace file format is documented."
+      }
+    }
+  },
+  "opencode": {
+    "status": "verified",
+    "outputs": [
+      "AGENTS.md block",
+      ".agents/skills/conventions-<name>/**"
+    ],
+    "doc": "https://opencode.ai/docs/skills/"
+  },
+  "cursor": {
+    "status": "verified",
+    "outputs": [
+      ".cursor/rules/conventions-<id>.mdc"
+    ],
+    "doc": "https://docs.grok.com/build/agents-window/rules",
+    "notes": "globs is an unquoted comma list, as in the Cursor docs. The cursor-agent CLI is untested.",
+    "plugin": {
+      "marketplace": {
+        "status": "verified",
+        "outputs": [
+          ".cursor-plugin/marketplace.json"
+        ],
+        "doc": "https://docs.grok.com/build/agents-window/reference/plugins",
+        "notes": "name and owner.name required; plugins[] entries need name and source (a path to the plugin directory)."
+      },
+      "manifest": {
+        "status": "verified",
+        "outputs": [
+          "plugins/conventions/.cursor-plugin/plugin.json"
+        ],
+        "doc": "https://docs.grok.com/build/agents-window/reference/plugins",
+        "notes": "The marketplace parser looks for <source>/.cursor-plugin/plugin.json. Only name is required; hooks is a path string or inline object."
+      },
+      "hooks": {
+        "status": "verified",
+        "outputs": [
+          "plugins/conventions/hooks/cursor-hooks.json"
+        ],
+        "doc": "https://docs.grok.com/build/agents-window/hooks",
+        "notes": "version 1, events sessionStart and beforeShellExecution, exit 2 blocks, beforeShellExecution stdin has command and cwd, sessionStart context goes out as additional_context. Caveats: the docs do not show how a manifest hooks path is resolved (written as ./hooks/cursor-hooks.json), they say plugin hooks run from the plugin install directory (commands are relative to it), and they do not show the allow output of a permission hook, so the adapter prints {permission: allow} on exit 0, the counterpart of the documented deny. Default hooks/hooks.json is the Claude file, hence the separate name. failClosed: true is set on the beforeShellExecution handler (documented: hook crashes, timeouts and non-zero exits then block instead of allow). sessionStart stdin has no cwd; the adapter uses the common field workspace_roots[0]."
+      }
+    }
+  },
+  "copilot": {
+    "status": "verified",
+    "outputs": [
+      ".github/instructions/conventions-<id>.instructions.md"
+    ],
+    "doc": "https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions",
+    "plugin": {
+      "marketplace": {
+        "status": "verified",
+        "outputs": [
+          ".github/plugin/marketplace.json"
+        ],
+        "doc": "https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/plugins-marketplace",
+        "notes": "Location, name and plugins[] with name, description, version, source are documented. Required fields and an owner field are not (the full reference was not readable), so owner is omitted. Copilot reads the manifest at the plugin root (plugin.json). No hooks: Copilot hook contract is unverified."
+      }
+    }
+  },
+  "kiro": {
+    "status": "verified",
+    "outputs": [
+      ".kiro/steering/conventions-<id>.md"
+    ],
+    "doc": "https://kiro.dev/docs/steering/",
+    "notes": "fileMatchPattern is a quoted string for one glob and a YAML flow array of quoted strings for several (kiro.dev documents both)."
+  },
+  "devin": {
+    "status": "verified",
+    "outputs": [
+      ".devin/rules/conventions-<id>.md"
+    ],
+    "doc": "https://docs.devin.ai/desktop/cascade/memories",
+    "notes": "globs is quoted. A rule with several globs is not written and sync reports a notice: multi-glob Devin rules are not documented."
+  },
+  "cline": {
+    "status": "verified",
+    "outputs": [
+      ".clinerules/conventions-<id>.md"
+    ],
+    "doc": "https://docs.cline.bot/customization/cline-rules"
+  },
+  "zed": {
+    "status": "verified",
+    "outputs": [
+      "AGENTS.md block"
+    ],
+    "doc": "https://github.com/zed-industries/zed/blob/344bcda/docs/src/ai/rules.md"
+  },
+  "aider": {
+    "status": "verified",
+    "outputs": [
+      ".aider.conf.yml"
+    ],
+    "doc": "https://aider.chat/docs/usage/conventions.html"
+  },
+  "gemini-cli": {
+    "status": "verified",
+    "outputs": [
+      ".gemini/settings.json (context.fileName)"
+    ],
+    "doc": "https://geminicli.com/docs/reference/configuration",
+    "notes": "Page names .gemini/settings.json (project settings) and context.fileName as string or string[]. Fetched 2026-12-06.",
+    "plugin": {
+      "extension": {
+        "status": "unverified",
+        "outputs": [],
+        "doc": "https://geminicli.com/docs/extensions/reference/",
+        "notes": "Writes nothing. A gemini-extension.json with only name, version and description gives Gemini no content: contextFileName is a file name in the extension directory and the docs do not say a subdirectory path works, skills must sit in skills/ at the extension root, so the plugin's core.md and skills are not exposed, and install from a repo subdirectory is not documented. The repository floor (.gemini/settings.json reading AGENTS.md) does the real work until this is settled."
+      },
+      "hooks": {
+        "status": "unverified",
+        "outputs": [],
+        "doc": "https://geminicli.com/docs/hooks/reference/",
+        "notes": "Writes nothing. The hooks reference shows no BeforeTool sample with a run_shell_command command field, and the exact hooks.json nesting is stated to need verification."
+      }
+    }
+  }
+}
