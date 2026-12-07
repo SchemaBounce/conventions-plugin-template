@@ -65,6 +65,28 @@ block instead).
   edit to a generated file, names the file, and says to run `sync`. It never uses
   the network. Run it from a pre-commit hook.
 
+## Keep formatters away from generated files
+
+A formatter or linter that rewrites files on commit (prettier through lint-staged,
+for example) changes the bytes of a generated file. The hash then no longer matches
+`.conventions.lock` and `.conventions/check.py` fails on a clean tree. Exclude every
+path listed under `files` in `.conventions.lock` from any tool that rewrites files.
+`sync` writes these paths, depending on your `tools` and `claude` settings:
+`.agents/skills/`, `.claude/rules/conventions-*`, `.claude/skills/conventions-*`,
+`.cursor/rules/conventions-*`, `.github/instructions/conventions-*`,
+`.conventions/`, `.aider.conf.yml` and `.gemini/settings.json` when merged by key.
+`AGENTS.md` and `CLAUDE.md` hold a hashed block, so a formatter that touches the
+block breaks the check; ignore the whole file unless it leaves the block alone.
+
+    # .prettierignore
+    .agents/skills/
+    .claude/rules/conventions-*
+    .cursor/rules/conventions-*
+    .github/instructions/conventions-*
+    .conventions/
+    AGENTS.md
+    CLAUDE.md
+
 ## Tools
 
 | Tool | Files `sync` writes into your repository | Plugin route |

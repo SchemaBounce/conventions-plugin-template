@@ -1,0 +1,7 @@
+.agents/skills/
+.claude/rules/conventions-*
+.cursor/rules/conventions-*
+.github/instructions/conventions-*
+.conventions/
+AGENTS.md
+CLAUDE.md
