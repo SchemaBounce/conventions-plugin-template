@@ -22,8 +22,8 @@ CORE = ("# Core\n\nThe detail is in a skill: load it with the Skill tool (`conve
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com"]
 
 
-def run(cmd, cwd):
-    subprocess.run(cmd, cwd=str(cwd), check=True, capture_output=True)
+def run(cmd, cwd, env=None):
+    subprocess.run(cmd, cwd=str(cwd), check=True, capture_output=True, env=env)
 
 
 def make_source(root):
@@ -569,7 +569,6 @@ class CheckTest(SyncBase):
         run(["git", "add", "README.md"], self.repo)
         r = self._staged_check()
         self.assertEqual((r.returncode, r.stderr), (0, ""))
-        run(["git", "add", rel], self.repo)
         (self.repo / rel).write_text("hand edit 2\n")
         run(["git", "add", rel], self.repo)
         r = self._staged_check()
@@ -583,6 +582,38 @@ class CheckTest(SyncBase):
         r = self._staged_check()
         self.assertEqual(r.returncode, 1)
         self.assertIn(rel, r.stderr)
+
+    def test_check_staged_in_a_repository_with_no_commit_yet(self):
+        self.sync()  # first commit: the lock exists only in the index, HEAD does not exist
+        run(["git", "add", "-f", "."], self.repo)
+        self.assertNotEqual(subprocess.run(["git", "-C", str(self.repo), "rev-parse", "-q", "--verify", "HEAD"],
+                                           capture_output=True).returncode, 0)
+        self.assertTrue(consumer_check.relevant_staged(self.repo))
+        r = self._staged_check()
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        (self.repo / "AGENTS.md").write_text("changed\n")
+        run(["git", "add", "-f", "AGENTS.md"], self.repo)
+        r = self._staged_check()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("AGENTS.md", r.stderr)
+
+    def test_relevant_staged_reads_the_temporary_index_and_ignores_a_decoy_git_dir(self):
+        self._commit_synced()
+        rel = ".cursor/rules/conventions-py-style.mdc"
+        decoy = self.tmp / "decoy"
+        decoy.mkdir()
+        run(["git", "init", "-q"], decoy)
+        idx = str(self.tmp / "tmp-index")
+        env = dict(os.environ, GIT_INDEX_FILE=idx)
+        run(["git", "read-tree", "HEAD"], self.repo, env=env)
+        (self.repo / "README.md").write_text("two\n")
+        run(["git", "add", "README.md"], self.repo, env=env)
+        with mock.patch.dict(os.environ, {"GIT_INDEX_FILE": idx, "GIT_DIR": str(decoy / ".git")}):
+            self.assertFalse(consumer_check.relevant_staged(self.repo))  # a decoy GIT_DIR would make this True
+            (self.repo / rel).write_text("hand edit\n")
+            run(["git", "add", rel], self.repo, env=env)
+            self.assertTrue(consumer_check.relevant_staged(self.repo))
+        self.assertFalse(consumer_check.relevant_staged(self.repo))  # the real index holds nothing staged
 
     def test_check_staged_scopes_to_a_subdirectory_repo(self):
         big = self.tmp / "big"

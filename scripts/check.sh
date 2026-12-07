@@ -2,6 +2,9 @@
 # Checks the conventions plugin. Run from anywhere; CHECK_ROOT overrides the
 # repository root (the tests use it). CHECK_SKIP_CLAUDE=1 skips the
 # `claude plugin validate` step.
+# Needs bash (pipefail): run it as `bash scripts/check.sh`. Under sh or dash it
+# re-runs itself with bash instead of failing on `set -o pipefail`.
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
 set -euo pipefail
 
 ROOT="${CHECK_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"

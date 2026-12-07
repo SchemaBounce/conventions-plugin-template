@@ -139,7 +139,7 @@ class PlanTest(unittest.TestCase):
 class CoreTokenWarningTest(unittest.TestCase):
     def test_core_over_2500_estimated_tokens_warns(self):
         from conv.source import Source, validate, warnings
-        s = Source(root=REPO, core="x" * 9000)  # 9,000 chars / 3.5 is about 2,571 tokens, at the hard limit
+        s = Source(root=REPO, core="x" * 9000)  # 9,000 chars / 3.5 is about 2,571 tokens, over the advised limit, so it warns
         self.assertEqual(validate(s), [])
         self.assertEqual(len(warnings(s)), 1)
         self.assertIn("2500", warnings(s)[0])
