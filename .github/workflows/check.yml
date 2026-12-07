@@ -1,0 +1,19 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: python3 -m unittest discover tests
+      - name: Generated files are current
+        run: python3 scripts/conventions.py generate --check
+      - name: Plugin source check
+        run: bash scripts/check.sh

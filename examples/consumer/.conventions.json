@@ -1,0 +1,6 @@
+{
+  "source": "OWNER/REPO",
+  "ref": "v1.0.0",
+  "tools": ["claude-code", "codex", "cursor", "copilot", "gemini-cli", "aider"],
+  "claude": "plugin"
+}

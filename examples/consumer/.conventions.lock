@@ -1,0 +1,16 @@
+{
+  "commit": "e493c205314cc8023ac1dcb9b38a247535738798",
+  "files": {
+    ".agents/skills/conventions-writing-tests/SKILL.md": "1d213e4b1dd492ba27b6f3d448ad0231adb9e1761d0419b20607356b8981bdd8",
+    ".aider.conf.yml": "aac931ba68c0cc8cf4eb4f82408e1bf94ee1ce89674b48e7c7a745499c0d0a27",
+    ".claude/rules/conventions-example-tests.md": "f9e563bde883333e6fc8445a7b37ba37620c6460efab8572df355688084e4770",
+    ".conventions/check.py": "4fc61bb93a649d9124cd90df5fa122a94991c5b93128ddbbaa23473350f3adba",
+    ".cursor/rules/conventions-example-tests.mdc": "1be73162a1b36f22516b0bdf34b12eef568178e0936f781dd243f7f134b07254",
+    ".gemini/settings.json": "f5d6b615c51ec27b2f51a914637941acc2a189579257cb1cabe63c28ac5cf489",
+    ".github/instructions/conventions-example-tests.instructions.md": "9a6ab0d3b87ea1f5cec6c1852edf4dec13b50963724261d9b5f0edccca92d763",
+    "AGENTS.md": "8b62140e27a723de75a9d0ba5d6b0db91e5498c3278b445f5a85e6ca4c3f3262",
+    "CLAUDE.md": "192021bcdd681e8a0ddab6c543e77cfc59454517889dcfabed112eac824abdd7"
+  },
+  "ref": "v1.0.0",
+  "source": "OWNER/REPO"
+}
