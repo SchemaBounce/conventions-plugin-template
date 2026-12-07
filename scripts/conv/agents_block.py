@@ -10,9 +10,20 @@ import hashlib
 import os
 import re
 import tempfile
+import warnings
 from pathlib import Path
 
 BLOCK_MAX_BYTES = 20480
+
+
+class SizeWarning(UserWarning):
+    """A size is over its advised limit. Never an error: no size limit fails anything."""
+
+
+def _warn_block_size(size, where):
+    if size > BLOCK_MAX_BYTES:
+        warnings.warn(f"{where} is {size} bytes, over the advised {BLOCK_MAX_BYTES}; some tools may read "
+                      "only part of a large AGENTS.md. Nothing failed.", SizeWarning, stacklevel=3)
 DEFAULT_PLUGIN = "conventions"
 BEGIN_LOOSE_RE = re.compile(rb"^<!-- conventions:begin( .*)? -->\r?$")
 BEGIN_RE = re.compile(rb"^<!-- conventions:begin .* -->\r?$")
@@ -96,8 +107,7 @@ def render_block(source, commit):
     if re.search(rf"{re.escape(p)}:[a-z<]|Skill tool", body):
         raise ValueError("a Claude-style skill pointer survived the rewrite of the AGENTS.md block")
     size = len(body.encode("utf-8"))
-    if size > BLOCK_MAX_BYTES:
-        raise ValueError(f"the AGENTS.md block is {size} bytes, limit is {BLOCK_MAX_BYTES}")
+    _warn_block_size(size, "the AGENTS.md block")
     return f"<!-- conventions:begin commit={commit} sha256={_hash(body)} -->\n{body}<!-- conventions:end -->\n"
 
 
@@ -204,6 +214,5 @@ def check_block(agents_md):
         errors.append(f"the conventions block in {path.name} was edited by hand (hash mismatch: marker says "
                       f"{m.group(2)[:12]}, text is {got[:12]}). {REGEN}")
     size = len(body.replace("\r", "").encode("utf-8"))
-    if size > BLOCK_MAX_BYTES:
-        errors.append(f"the conventions block in {path.name} is {size} bytes, limit is {BLOCK_MAX_BYTES}")
+    _warn_block_size(size, f"the conventions block in {path.name}")
     return errors

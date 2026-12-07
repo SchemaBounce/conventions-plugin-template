@@ -10,14 +10,16 @@ import json
 import os
 import subprocess
 import tempfile
+import warnings
 from pathlib import Path
 
 from . import consumer_check
-from .agents_block import COMMIT_RE, _atomic_write, write_block
+from .agents_block import COMMIT_RE, SizeWarning, _atomic_write, write_block
 from .consumer_check import BLOCK_FILES, BEGIN_RE, END_RE, MERGED_KEYS, SELF, file_hash, pick
 from .emit_repo import merge_json, plan_repo_files
 from .lock import LOCK, dump_lock, read_lock
 from .source import load_source, validate
+from .source import warnings as source_warnings
 
 CONFIG = ".conventions.json"
 JOURNAL = ".conventions/sync-journal.json"
@@ -226,6 +228,8 @@ def sync(repo, to=None, from_path=None):
             raise SyncError(f"the source at {config['source']}@{ref} cannot be read: {e}")
         if errors:
             raise SyncError("the source fails its own check; nothing was changed:\n  " + "\n  ".join(errors))
+        for w in source_warnings(source):
+            warnings.warn(w, SizeWarning, stacklevel=2)
         try:
             plan = plan_repo_files(source, cfg, commit if COMMIT_RE.match(commit) else LOCAL_COMMIT, repo)
         except ValueError as e:

@@ -15,7 +15,7 @@ hook) is a placeholder. Replace it with your own.
 1. **Copy the template.** Copy this repository into your own, or use it as a
    template repository. Keep `scripts/` and `plugins/conventions/hooks/adapters/`
    as they are.
-2. **Edit `plugins/conventions/`.** Write `core.md` (at most 9,000 characters),
+2. **Edit `plugins/conventions/`.** Write `core.md` (aim for under 9,000 characters),
    add skills under `skills/<name>/SKILL.md`, scoped rules under `rules/` and
    hook bodies under `hooks/`, listed in `hooks.map.json`. Then run:
 
@@ -25,7 +25,8 @@ hook) is a placeholder. Replace it with your own.
    `generate` writes the plugin manifests, marketplace files and `hooks.json`.
    `generate --check` fails when any of them differs from the source.
 3. **Run `sync` in each repository.** Add a `.conventions.json` to the
-   repository, then sync from a tag of your conventions repository:
+   repository, then sync from a release tag of your conventions repository (the
+   `v1.0.0` below is a placeholder; use a tag once you have published one):
 
        python3 scripts/conventions.py sync --repo /path/to/repo --to v1.0.0
 
@@ -92,8 +93,9 @@ file. A rule with `always: true` is already in the `AGENTS.md` block.
 
 ### Installing a plugin route
 
-Pin every install to a tag (`v1.0.0`), never a branch, so an update is a choice you
-make. For Claude Code, enable it in a repository's committed `.claude/settings.json`:
+Pin every install to a release tag, never a branch, so an update is a choice you
+make. Tag your conventions repository first; `v1.0.0` below is a placeholder until a
+release tag is published. For Claude Code, enable it in a repository's committed `.claude/settings.json`:
 
 ```json
 {
@@ -121,8 +123,9 @@ SessionStart hook and no guard; add yours to `hooks.map.json` and run `generate`
 
 ## Limits
 
-- `core.md`: 9,000 characters. The generated `AGENTS.md` block: 20,480 bytes. `check`
-  fails over either.
+- `core.md`: 9,000 characters. The generated `AGENTS.md` block: 20,480 bytes. These
+  are advice, not gates: `generate`, `sync` and `check` print a warning that names the
+  size and the limit and still succeed. Some tools read only part of a large file.
 - Skill frontmatter: `name`, `description`, and optionally `license`,
   `compatibility` and `metadata`. Any other key fails `check`.
 
@@ -138,7 +141,7 @@ The workflow in `.github/workflows/check.yml` runs the same checks on push to
 
 ## Branches
 
-Work on a development branch and open a pull request to `main`. Tags (`v1.0.0`) are
+Work on a development branch and open a pull request to `main`. Release tags (for example `v1.0.0`) are
 cut from `main`; `VERSION` and `plugins/conventions/.claude-plugin/plugin.json`
 carry the same number.
 

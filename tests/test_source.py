@@ -13,6 +13,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 
 from conv.frontmatter import FrontmatterError, parse_frontmatter  # noqa: E402
 from conv.source import CORE_MAX_CHARS, load_source, validate  # noqa: E402
+from conv.source import warnings as source_warnings  # noqa: E402
 
 CORE = ("# Core\n\nThe detail is in a skill: load it with the Skill tool (`conventions:<name>`) "
         "before you work in its area.\n\n## Skills\n\n- `alpha`: a fixture skill.\n")
@@ -59,9 +60,12 @@ class SourceTests(SourceBase):
         self.assertTrue(source.skills)
         self.assertTrue(source.core)
 
-    def test_core_over_limit_fails(self):
-        errs = self.errors(core=CORE + "x" * CORE_MAX_CHARS)
-        self.assertTrue(any("core.md" in e and str(CORE_MAX_CHARS) in e for e in errs), errs)
+    def test_core_over_limit_warns_and_does_not_fail(self):
+        make_tree(self.tmp, core=CORE + "x" * CORE_MAX_CHARS)
+        source = load_source(self.tmp)
+        self.assertEqual(validate(source), [])
+        warns = source_warnings(source)
+        self.assertTrue(any("core.md" in w and str(CORE_MAX_CHARS) in w and "Nothing failed" in w for w in warns), warns)
 
     def test_skill_name_must_match_dir(self):
         errs = self.errors(skill_name="beta", skill_dir="alpha")

@@ -17,7 +17,7 @@ CORE="$PLUGIN/core.md"
 if [ -f "$CORE" ]; then
   count="$(python3 -c 'import sys; print(len(open(sys.argv[1], encoding="utf-8").read()))' "$CORE")"
   if [ "$count" -gt "$LIMIT" ]; then
-    err "$CORE has $count characters, limit is $LIMIT"
+    echo "check: warning: $CORE has $count characters, over the advised $LIMIT; nothing failed" >&2
   fi
 else
   err "$CORE is missing"

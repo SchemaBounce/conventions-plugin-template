@@ -76,6 +76,39 @@ class PackageTests(unittest.TestCase):
         after = (copy / "AGENTS.md").read_text(encoding="utf-8")
         self.assertTrue(after.startswith(outside))
 
+    def test_30000_byte_block_syncs_and_checks_clean_with_a_warning(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        src = tmp / "src"
+        shutil.copytree(REPO / "plugins", src / "plugins")
+        (src / "plugins/conventions/rules/big.md").write_text(
+            "---\ndescription: A very long always rule\nalways: true\n---\n" + ("word " * 6000) + "\n")
+        repo = tmp / "repo"
+        shutil.copytree(REPO / "examples" / "consumer", repo)
+        cli = [sys.executable, str(REPO / "scripts" / "conventions.py")]
+        r = subprocess.run([*cli, "sync", "--repo", str(repo), "--from", str(src)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertRegex(r.stderr, r"warning: the AGENTS\.md block is \d+ bytes, over the advised 20480")
+        body = (repo / "AGENTS.md").read_text().split("<!-- conventions:end -->")[0]
+        self.assertGreater(len(body.encode()), 30000)
+        c = subprocess.run([sys.executable, str(repo / ".conventions" / "check.py")], cwd=repo,
+                           capture_output=True, text=True)
+        self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
+        g = subprocess.run([*cli, "check", "--repo", str(repo)], capture_output=True, text=True)
+        self.assertEqual(g.returncode, 0, g.stdout + g.stderr)
+        self.assertIn("over the advised 20480", g.stderr)
+
+    def test_oversized_core_warns_from_generate_and_check_and_succeeds(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        shutil.copytree(REPO, tmp / "t", ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        core = tmp / "t" / "plugins/conventions/core.md"
+        core.write_text(core.read_text() + "x" * 9500 + "\n")
+        for cmd in (["generate", "--check"], ["check"]):
+            r = subprocess.run([sys.executable, str(tmp / "t/scripts/conventions.py"), *cmd], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("over the advised 9000", r.stderr)
+
     def test_readme_has_no_em_dash(self):
         self.assertNotIn("—", README)
 

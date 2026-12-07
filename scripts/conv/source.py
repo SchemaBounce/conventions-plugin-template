@@ -186,6 +186,9 @@ def warnings(source):
     """Advice that does not fail `check`. Codex caps a hook's output near 2,500 tokens
     (https://learn.chatgpt.com/docs/hooks); tokens are estimated as characters / 3.5."""
     out = []
+    if len(source.core) > CORE_MAX_CHARS:
+        out.append(f"core.md is {len(source.core)} characters, over the advised {CORE_MAX_CHARS}; Claude Code "
+                   "caps SessionStart output near 10,000 characters and previews the rest. Nothing failed.")
     est = int(len(source.core) / 3.5)
     if est > CORE_WARN_TOKENS:
         out.append(f"core.md is about {est} tokens (characters / 3.5); Codex caps SessionStart output near "
@@ -195,8 +198,6 @@ def warnings(source):
 
 def validate(source):
     errors = list(source.load_errors)
-    if len(source.core) > CORE_MAX_CHARS:
-        errors.append(f"core.md: {len(source.core)} chars, limit {CORE_MAX_CHARS}")
     from .agents_block import intro, plugin_name
     pname = plugin_name(source)
     if len(pname) > 40 or not SKILL_NAME_RE.match(pname):

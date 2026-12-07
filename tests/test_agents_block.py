@@ -9,7 +9,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
-from conv.agents_block import block_body_hash, check_block, render_block, write_block  # noqa: E402
+from conv.agents_block import SizeWarning, block_body_hash, check_block, render_block, write_block  # noqa: E402
 from conv.source import load_source  # noqa: E402
 
 COMMIT = "898243d48892"
@@ -91,15 +91,18 @@ class BlockTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             render_block(self.source, "HEAD")
 
-    def test_block_over_20480_bytes_fails(self):
+    def test_block_over_20480_bytes_warns_and_succeeds(self):
         (self.tmp / "plugins/conventions/rules/always-one.md").write_text(
             "---\ndescription: d\nalways: true\n---\n" + "x" * 21000 + "\n")
-        with self.assertRaises(ValueError):
-            render_block(load_source(self.tmp), COMMIT)
-        # and check_block flags a hand-built oversized block whose hash is right
+        with self.assertWarns(SizeWarning) as cm:
+            block = render_block(load_source(self.tmp), COMMIT)
+        self.assertIn("over the advised 20480", str(cm.warning))
+        self.assertTrue(block.startswith("<!-- conventions:begin"))
+        # and check_block warns, with no error, on a hand-built oversized block whose hash is right
         body = "y" * 20500 + "\n"
         self.md.write_text(f"<!-- conventions:begin commit={COMMIT} sha256={sha(body)} -->\n{body}<!-- conventions:end -->\n")
-        self.assertTrue(any("limit is 20480" in e for e in self.check()))
+        with self.assertWarns(SizeWarning):
+            self.assertEqual(self.check(), [])
 
     # --- write ---
     def test_write_creates_file_and_check_passes(self):
