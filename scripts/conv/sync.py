@@ -47,11 +47,23 @@ def load_config(repo):
     return config
 
 
+# Variables that can point git at another repository, work tree, object store or index. Everything
+# else stays: the hosted sandbox runner trusts the checkout only through GIT_CONFIG_COUNT/KEY_n/VALUE_n
+# (safe.directory), so a deny-list keeps new config-style variables working.
+_REDIRECTING_GIT_VARS = frozenset({
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_COMMON_DIR", "GIT_NAMESPACE", "GIT_CEILING_DIRECTORIES", "GIT_DISCOVERY_ACROSS_FILESYSTEM",
+    "GIT_PREFIX", "GIT_INDEX_FILE", "GIT_INDEX_VERSION", "GIT_SHALLOW_FILE", "GIT_GRAFT_FILE",
+    "GIT_REPLACE_REF_BASE", "GIT_NO_REPLACE_OBJECTS", "GIT_QUARANTINE_PATH",
+})
+
+
 def _clean_git_env():
-    """The caller's environment without any GIT_* variable, so a hook or a private-index commit
-    cannot point our git calls at another repository's index or object store. Only
-    GIT_TERMINAL_PROMPT is set, to keep git from asking questions."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    """The caller's environment minus the variables that redirect git (a hook or a private-index
+    commit must not point our calls at another repository's index or object store). GIT_CONFIG_*
+    stay, because they carry safe.directory trust in hosted sandboxes. GIT_TERMINAL_PROMPT is set
+    to keep git from asking questions."""
+    env = {k: v for k, v in os.environ.items() if k not in _REDIRECTING_GIT_VARS}
     env["GIT_TERMINAL_PROMPT"] = "0"
     return env
 

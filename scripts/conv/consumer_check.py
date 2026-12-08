@@ -83,11 +83,21 @@ def _read_working(repo, rel):
     return p.read_bytes() if p.is_file() else None
 
 
+# Variables that can point git at another repository, work tree, object store or index. Everything
+# else stays: the hosted sandbox runner trusts the checkout only through GIT_CONFIG_COUNT/KEY_n/VALUE_n
+# (safe.directory), so a deny-list keeps new config-style variables working.
+_REDIRECTING_GIT_VARS = frozenset({
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_COMMON_DIR", "GIT_NAMESPACE", "GIT_CEILING_DIRECTORIES", "GIT_DISCOVERY_ACROSS_FILESYSTEM",
+    "GIT_PREFIX", "GIT_INDEX_VERSION", "GIT_SHALLOW_FILE", "GIT_GRAFT_FILE", "GIT_REPLACE_REF_BASE",
+    "GIT_NO_REPLACE_OBJECTS", "GIT_QUARANTINE_PATH",
+})
+
+
 def _git_env():
-    """The caller's environment without GIT_* variables, except GIT_INDEX_FILE: a commit by path
-    runs hooks against a temporary index, and other variables must not redirect our git calls."""
-    keep = "GIT_INDEX_FILE"
-    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k == keep}
+    """The caller's environment minus the variables that redirect git. GIT_INDEX_FILE stays: a commit
+    by path runs hooks against a temporary index. GIT_CONFIG_* stay: they carry safe.directory trust."""
+    return {k: v for k, v in os.environ.items() if k not in _REDIRECTING_GIT_VARS}
 
 
 def _git(repo, *args):

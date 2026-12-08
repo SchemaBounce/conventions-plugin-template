@@ -615,6 +615,52 @@ class CheckTest(SyncBase):
             self.assertTrue(consumer_check.relevant_staged(self.repo))
         self.assertFalse(consumer_check.relevant_staged(self.repo))  # the real index holds nothing staged
 
+    SAFE_DIR_ENV = {"GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "safe.directory", "GIT_CONFIG_VALUE_0": "*",
+                    "GIT_CONFIG_KEY_1": "conv.marker", "GIT_CONFIG_VALUE_1": "seen",
+                    "GIT_CONFIG_PARAMETERS": "'conv.p'='1'", "GIT_CONFIG_GLOBAL": "/dev/null",
+                    "GIT_CONFIG_SYSTEM": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
+                    "GIT_TERMINAL_PROMPT": "0", "GIT_ASKPASS": "true", "GIT_SSH_COMMAND": "ssh -x"}
+    REDIRECTS = {"GIT_DIR": "/decoy", "GIT_WORK_TREE": "/decoy", "GIT_OBJECT_DIRECTORY": "/decoy",
+                 "GIT_ALTERNATE_OBJECT_DIRECTORIES": "/decoy", "GIT_COMMON_DIR": "/decoy",
+                 "GIT_NAMESPACE": "x", "GIT_CEILING_DIRECTORIES": "/", "GIT_DISCOVERY_ACROSS_FILESYSTEM": "1",
+                 "GIT_PREFIX": "x/"}
+
+    def test_git_config_variables_survive_in_both_env_helpers(self):
+        # hosted sandboxes trust the checkout only through GIT_CONFIG_COUNT/KEY_n/VALUE_n
+        from conv import sync as syncmod
+        with mock.patch.dict(os.environ, {**self.SAFE_DIR_ENV, **self.REDIRECTS}):
+            for env in (consumer_check._git_env(), syncmod._clean_git_env()):
+                for k, v in self.SAFE_DIR_ENV.items():
+                    self.assertEqual(env.get(k), v, k)
+
+    def test_redirecting_git_variables_are_still_removed_in_both_env_helpers(self):
+        from conv import sync as syncmod
+        with mock.patch.dict(os.environ, {**self.REDIRECTS, "GIT_INDEX_FILE": "/idx"}):
+            env = consumer_check._git_env()
+            self.assertEqual(env.get("GIT_INDEX_FILE"), "/idx")  # a commit by path needs its temporary index
+            for k in self.REDIRECTS:
+                self.assertNotIn(k, env)
+            env = syncmod._clean_git_env()
+            for k in (*self.REDIRECTS, "GIT_INDEX_FILE"):
+                self.assertNotIn(k, env)
+
+    def test_check_py_staged_reaches_git_with_config_variables_intact(self):
+        self.sync()
+        script = self.repo / ".conventions" / "check.py"
+        run(["git", "add", "-f", "."], self.repo)
+        env = {**os.environ, **self.SAFE_DIR_ENV}
+        env.pop("GIT_CONFIG_PARAMETERS")
+        env.pop("GIT_CONFIG_GLOBAL")
+        env.pop("GIT_CONFIG_SYSTEM")
+        env.pop("GIT_CONFIG_NOSYSTEM")
+        r = subprocess.run([sys.executable, str(script), "--staged"], cwd=str(self.tmp), env=env,
+                           capture_output=True, text=True)
+        self.assertNotIn("not found in the index", r.stderr)
+        # the value set only through GIT_CONFIG_* is visible to the git the checker runs
+        with mock.patch.dict(os.environ, env):
+            got = consumer_check._git(self.repo, "config", "--get", "conv.marker")
+        self.assertEqual(got.stdout.strip(), b"seen")
+
     def test_check_staged_scopes_to_a_subdirectory_repo(self):
         big = self.tmp / "big"
         sub = big / "sub"
